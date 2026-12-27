@@ -1,4 +1,4 @@
-package dev.tomeron.rbxboost.core
+package dev.tomeron.rbxfpsplus.core
 
 import android.util.Base64
 
@@ -29,7 +29,7 @@ class RobloxConfigManager {
         }
         val read = RootShell.run("if [ -f ${RootShell.quote(FILE)} ]; then cat ${RootShell.quote(FILE)}; fi", 4_000)
         if (!read.success) return ConfigStatus(true, false, null, false, read.stderr.ifBlank { "Не удалось прочитать конфигурацию" })
-        val backup = RootShell.run("[ -f ${RootShell.quote(BACKUP)} ]", 3_000).success
+        val backup = RootShell.run("[ -f ${RootShell.quote(BACKUP)} ] || [ -f ${RootShell.quote(NONE_MARKER)} ]", 3_000).success
         val fps = read.stdout.takeIf { it.isNotBlank() }?.let(FpsConfig::readConfiguredFps)
         return ConfigStatus(true, read.stdout.isNotBlank(), fps, backup, "Проверка завершена")
     }
