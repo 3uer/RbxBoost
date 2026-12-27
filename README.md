@@ -1,8 +1,8 @@
-# RbxFPS+
+# RbxBoost
 
 **An Android utility for managing Roblox client FPS configuration.**
 
-RbxFPS+ is an independent Android app focused on safely editing the Roblox client's `ClientSettings/ClientAppSettings.json` configuration. The first development target is Android 17 on the Samsung Galaxy S25 Ultra.
+RbxBoost is an independent Android app focused on safely editing the Roblox client's `ClientSettings/ClientAppSettings.json` configuration. The first development target is Android 17 on the Samsung Galaxy S25 Ultra.
 
 > **Alpha software:** this project is experimental. A configured FPS value is not a guarantee that Roblox will render at that frame rate or honor the corresponding flags.
 
@@ -13,7 +13,7 @@ RbxFPS+ is an independent Android app focused on safely editing the Roblox clien
 - FPS presets: 60, 90, 120, 144, 165 and 240.
 - JSON merge that preserves unrelated existing keys.
 - One-time backup of the original configuration before the first edit.
-- Restore the original file, or remove the file created by RbxFPS+.
+- Restore the original file, or remove the file created by RbxBoost.
 - Bounded shell command execution with process cleanup on timeout.
 - Dark blue/cyan Compose interface.
 - GitHub Actions workflow for unit tests and debug APK builds.
@@ -55,7 +55,7 @@ Debug APK:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-GitHub Actions builds the debug APK and uploads it as the `RbxFPSPlus-debug-apk` artifact.
+GitHub Actions builds the debug APK and uploads it as the `RbxBoost-debug-apk` artifact.
 
 ## Project status
 
@@ -79,10 +79,10 @@ Bug reports and reproducible test results are welcome. Please include:
 - Android version and device model.
 - Root solution and version.
 - Roblox app version.
-- Relevant RbxFPS+ log output (remove personal information first).
+- Relevant RbxBoost log output (remove personal information first).
 
 Do not post account credentials, device identifiers, or private Roblox data.
 
 ## Disclaimer
 
-RbxFPS+ is an unofficial community project and is not affiliated with, endorsed by, or sponsored by Roblox Corporation. Use it at your own risk.
+RbxBoost is an unofficial community project and is not affiliated with, endorsed by, or sponsored by Roblox Corporation. Use it at your own risk.
