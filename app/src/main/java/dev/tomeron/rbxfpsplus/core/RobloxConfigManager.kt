@@ -7,40 +7,59 @@ data class ConfigStatus(
     val fileExists: Boolean,
     val configuredFps: Int?,
     val backupExists: Boolean,
+    val dataDir: String?,
     val detail: String
 )
 
 class RobloxConfigManager {
     companion object {
         const val PACKAGE = "com.roblox.client"
-        private const val APP_DIR = "/data/user/0/$PACKAGE"
-        private const val FILES_DIR = "$APP_DIR/files"
-        private const val EXE_DIR = "$FILES_DIR/exe"
-        private const val DIR = "$EXE_DIR/ClientSettings"
-        private const val FILE = "$DIR/ClientAppSettings.json"
-        private const val BACKUP = "$FILE.rbxboost.bak"
-        private const val NONE_MARKER = "$FILE.rbxboost.none"
+        private const val CONFIG_RELATIVE_PATH = "files/exe/ClientSettings/ClientAppSettings.json"
     }
+
+    private data class ConfigPaths(val file: String) {
+        val directory = file.substringBeforeLast('/')
+        val backup = "$file.rbxboost.bak"
+        val noneMarker = "$file.rbxboost.none"
+    }
+
+    private suspend fun resolveDataDir(): String? {
+        val dump = RootShell.run("dumpsys package $PACKAGE | grep -m1 'dataDir='", 6_000)
+        if (!dump.success || dump.stdout.isBlank()) return null
+        val path = Regex("dataDir=([^\\s]+)").find(dump.stdout)?.groupValues?.getOrNull(1)
+            ?: return null
+        val check = RootShell.run("[ -d ${RootShell.quote(path)} ]", 3_000)
+        return path.takeIf { check.success }
+    }
+
+    private fun paths(dataDir: String) = ConfigPaths("$dataDir/$CONFIG_RELATIVE_PATH")
 
     suspend fun inspect(): ConfigStatus {
         val installed = RootShell.run("pm path $PACKAGE", 4_000)
         if (!installed.success || installed.stdout.isBlank()) {
-            return ConfigStatus(false, false, null, false, "Roblox не найден")
+            return ConfigStatus(false, false, null, false, null, "Roblox не найден")
         }
+
+        val dataDir = resolveDataDir()
+            ?: return ConfigStatus(
+                true, false, null, false, null,
+                "Roblox установлен, но Android не сообщил доступный каталог данных. Запусти Roblox один раз и повтори диагностику."
+            )
+        val p = paths(dataDir)
         val read = RootShell.run(
-            "if [ -f ${RootShell.quote(FILE)} ]; then cat ${RootShell.quote(FILE)}; fi",
+            "if [ -f ${RootShell.quote(p.file)} ]; then cat ${RootShell.quote(p.file)}; fi",
             4_000
         )
         if (!read.success) {
-            return ConfigStatus(true, false, null, false,
+            return ConfigStatus(true, false, null, false, dataDir,
                 read.stderr.ifBlank { "Не удалось прочитать конфигурацию" })
         }
         val backup = RootShell.run(
-            "[ -f ${RootShell.quote(BACKUP)} ] || [ -f ${RootShell.quote(NONE_MARKER)} ]",
+            "[ -f ${RootShell.quote(p.backup)} ] || [ -f ${RootShell.quote(p.noneMarker)} ]",
             3_000
         ).success
         val fps = read.stdout.takeIf { it.isNotBlank() }?.let(FpsConfig::readConfiguredFps)
-        return ConfigStatus(true, read.stdout.isNotBlank(), fps, backup, "Проверка завершена")
+        return ConfigStatus(true, read.stdout.isNotBlank(), fps, backup, dataDir, "Проверка завершена")
     }
 
     suspend fun apply(fps: Int): ShellResult {
@@ -50,8 +69,11 @@ class RobloxConfigManager {
             return ShellResult(1, "", "Roblox не установлен")
         }
 
+        val dataDir = resolveDataDir()
+            ?: return ShellResult(1, "", "Не удалось определить каталог данных Roblox через Android Package Manager. Запусти Roblox один раз и повтори диагностику.")
+        val p = paths(dataDir)
         val old = RootShell.run(
-            "if [ -f ${RootShell.quote(FILE)} ]; then cat ${RootShell.quote(FILE)}; fi",
+            "if [ -f ${RootShell.quote(p.file)} ]; then cat ${RootShell.quote(p.file)}; fi",
             4_000
         )
         if (!old.success) return old
@@ -61,56 +83,64 @@ class RobloxConfigManager {
                 return ShellResult(1, "", "Текущий JSON повреждён: ${it.message}. Файл не изменён.")
             }
         val encoded = Base64.encodeToString(merged.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val parent = p.directory
+        val appRoot = dataDir
 
         val script = """
             set -eu
             am force-stop $PACKAGE
-            app_owner=$(stat -c '%u:%g' ${RootShell.quote(APP_DIR)})
+            app_owner=$(stat -c '%u:%g' ${RootShell.quote(appRoot)})
             umask 077
-            mkdir -p ${RootShell.quote(DIR)}
-            chown "${'$'}app_owner" ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
-            chmod 700 ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
-            command -v restorecon >/dev/null 2>&1 && restorecon -R ${RootShell.quote(EXE_DIR)} || true
+            mkdir -p ${RootShell.quote(parent)}
+            chown "${'$'}app_owner" ${RootShell.quote(parent)}
+            chmod 700 ${RootShell.quote(parent)}
+            command -v restorecon >/dev/null 2>&1 && restorecon -R ${RootShell.quote(parent)} || true
 
-            if [ ! -e ${RootShell.quote(BACKUP)} ] && [ ! -e ${RootShell.quote(NONE_MARKER)} ]; then
-                if [ -f ${RootShell.quote(FILE)} ]; then
-                    cp -p ${RootShell.quote(FILE)} ${RootShell.quote(BACKUP)}
+            if [ ! -e ${RootShell.quote(p.backup)} ] && [ ! -e ${RootShell.quote(p.noneMarker)} ]; then
+                if [ -f ${RootShell.quote(p.file)} ]; then
+                    cp -p ${RootShell.quote(p.file)} ${RootShell.quote(p.backup)}
                 else
-                    touch ${RootShell.quote(NONE_MARKER)}
+                    touch ${RootShell.quote(p.noneMarker)}
+                    chown "${'$'}app_owner" ${RootShell.quote(p.noneMarker)}
                 fi
             fi
 
-            printf %s ${RootShell.quote(encoded)} | base64 -d > ${RootShell.quote("${'$'}FILE.tmp")}
-            chown "${'$'}app_owner" ${RootShell.quote("${'$'}FILE.tmp")}
-            chmod 600 ${RootShell.quote("${'$'}FILE.tmp")}
-            mv ${RootShell.quote("${'$'}FILE.tmp")} ${RootShell.quote(FILE)}
-            command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILE)} || true
-            cat ${RootShell.quote(FILE)}
+            printf %s ${RootShell.quote(encoded)} | base64 -d > ${RootShell.quote(p.file + ".tmp")}
+            chown "${'$'}app_owner" ${RootShell.quote(p.file + ".tmp")}
+            chmod 600 ${RootShell.quote(p.file + ".tmp")}
+            mv ${RootShell.quote(p.file + ".tmp")} ${RootShell.quote(p.file)}
+            command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(p.file)} || true
+            echo CONFIG_APPLIED
         """.trimIndent()
-        return RootShell.run(script, 8_000)
+        return RootShell.run(script, 10_000)
     }
 
     suspend fun restore(): ShellResult {
+        val dataDir = resolveDataDir()
+            ?: return ShellResult(1, "", "Не удалось определить каталог данных Roblox.")
+        val p = paths(dataDir)
+        val appRoot = dataDir
         val script = """
             set -eu
-            if [ -f ${RootShell.quote(BACKUP)} ]; then
+            if [ -f ${RootShell.quote(p.backup)} ]; then
                 am force-stop $PACKAGE
-                cp -p ${RootShell.quote(BACKUP)} ${RootShell.quote("${'$'}FILE.restore")}
-                mv ${RootShell.quote("${'$'}FILE.restore")} ${RootShell.quote(FILE)}
-                command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILE)} || true
-                rm -f ${RootShell.quote(BACKUP)} ${RootShell.quote(NONE_MARKER)}
+                app_owner=$(stat -c '%u:%g' ${RootShell.quote(appRoot)})
+                cp -p ${RootShell.quote(p.backup)} ${RootShell.quote(p.file + ".restore")}
+                chown "${'$'}app_owner" ${RootShell.quote(p.file + ".restore")}
+                mv ${RootShell.quote(p.file + ".restore")} ${RootShell.quote(p.file)}
+                command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(p.file)} || true
+                rm -f ${RootShell.quote(p.backup)} ${RootShell.quote(p.noneMarker)}
                 echo RESTORED_BACKUP
-            elif [ -f ${RootShell.quote(NONE_MARKER)} ]; then
+            elif [ -f ${RootShell.quote(p.noneMarker)} ]; then
                 am force-stop $PACKAGE
-                rm -f ${RootShell.quote(FILE)} ${RootShell.quote(NONE_MARKER)}
-                rmdir ${RootShell.quote(DIR)} 2>/dev/null || true
-                rmdir ${RootShell.quote(EXE_DIR)} 2>/dev/null || true
+                rm -f ${RootShell.quote(p.file)} ${RootShell.quote(p.noneMarker)}
+                rmdir ${RootShell.quote(p.directory)} 2>/dev/null || true
                 echo REMOVED_CREATED_FILE
             else
                 echo NO_BACKUP
                 exit 2
             fi
         """.trimIndent()
-        return RootShell.run(script, 8_000)
+        return RootShell.run(script, 10_000)
     }
 }
