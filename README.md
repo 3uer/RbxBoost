@@ -15,6 +15,7 @@ RbxBoost is an independent Android app focused on safely editing the Roblox clie
 - JSON merge that preserves unrelated existing keys.
 - One-time backup of the original configuration before the first edit.
 - Restore the original file, or remove the file created by RbxBoost.
+- Force-stop Roblox after applying or restoring settings so it can read the file on its next launch.
 - Bounded shell command execution with process cleanup on timeout.
 - Dark blue/cyan Compose interface.
 - GitHub Actions workflow for unit tests and debug APK builds.
