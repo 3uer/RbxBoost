@@ -1,6 +1,6 @@
 # RbxBoost
 
-**An Android utility for managing Roblox client FPS configuration.**
+**An Android utility for safely managing experimental Roblox client configuration.**
 
 RbxBoost is an independent Android app focused on safely editing the Roblox client's `files/exe/ClientSettings/ClientAppSettings.json` configuration. The first development target is Android 17 on the Samsung Galaxy S25 Ultra.
 
@@ -9,7 +9,8 @@ RbxBoost is an independent Android app focused on safely editing the Roblox clie
 ## Current features
 
 - Root access check with an explicit `uid=0` verification.
-- Roblox package detection (`com.roblox.client`).\n- Android client config path targeting `files/exe/ClientSettings/ClientAppSettings.json`.
+- Roblox package detection (`com.roblox.client`).
+- Android client config path targeting `files/exe/ClientSettings/ClientAppSettings.json`.
 - Experimental FPS configuration presets: 60, 90, 120, 144, 165 and 240.
 - JSON merge that preserves unrelated existing keys.
 - One-time backup of the original configuration before the first edit.
@@ -62,9 +63,10 @@ GitHub Actions builds the debug APK and uploads it as the `RbxBoost-debug-apk` a
 **Version:** 0.1.0-alpha01  
 **Status:** early development — not ready for a stable release.
 
-Not yet validated on a real device:\n\n- Whether the Android client still reads the documented `files/exe/ClientSettings` path.\n- Whether current Roblox releases honor any locally supplied FPS configuration.
+Not yet validated on a real device:
 
-- Whether current Roblox releases honor the selected FFlags.
+- Whether the Android client still reads the documented `files/exe/ClientSettings` path.
+- Whether current Roblox releases honor any locally supplied FPS configuration.
 - Whether every supported Android/ROM combination has the expected SELinux and file ownership behavior.
 - Actual in-game FPS on different experiences, refresh rates, and thermal conditions.
 
