@@ -236,17 +236,7 @@ private fun RbxBoostApp(context: Context) {
                             HorizontalDivider(color = DividerColor)
                             InfoLine("Roblox", if (status?.appInstalled == true) "Installed" else if (status?.appInstalled == false) "Not found" else "—")
                             InfoLine("Config", status?.configuredFps?.let { "$it FPS" } ?: if (status?.fileExists == true) "File found" else "Not set")
-                            InfoLine("Backup", if (status?.backupExists == true) "Available" else "Нет")
-                            if (status?.dataDir != null) {
-                                Text(
-                                    status!!.dataDir!!,
-                                    color = Secondary,
-                                    fontSize = 10.sp,
-                                    lineHeight = 14.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            InfoLine("Backup", if (status?.backupExists == true) "Available" else "None")
                             Text(
                                 message,
                                 color = if (messageIsError) Warning else Secondary,
