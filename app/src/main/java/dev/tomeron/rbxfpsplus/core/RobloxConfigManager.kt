@@ -46,11 +46,12 @@ class RobloxConfigManager {
         val encoded = Base64.encodeToString(merged.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val script = """
             set -eu
+            am force-stop ${PACKAGE}
             app_owner=$(stat -c '%u:%g' ${RootShell.quote(APP_DIR)})
             mkdir -p ${RootShell.quote(DIR)}
             chown "$app_owner" ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
             chmod 700 ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
-            command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)} || true
+            command -v restorecon >/dev/null 2>&1 && restorecon -R ${RootShell.quote(EXE_DIR)} || true
             if [ ! -e ${RootShell.quote(BACKUP)} ] && [ ! -e ${RootShell.quote(NONE_MARKER)} ]; then
               if [ -f ${RootShell.quote(FILE)} ]; then cp -p ${RootShell.quote(FILE)} ${RootShell.quote(BACKUP)}; else touch ${RootShell.quote(NONE_MARKER)}; fi
             fi
@@ -68,6 +69,7 @@ class RobloxConfigManager {
         val script = """
             set -eu
             if [ -f ${RootShell.quote(BACKUP)} ]; then
+              am force-stop ${PACKAGE}
               cp -p ${RootShell.quote(BACKUP)} ${RootShell.quote("$FILE.restore")}
               mv ${RootShell.quote("$FILE.restore")} ${RootShell.quote(FILE)}
               command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILE)} || true
