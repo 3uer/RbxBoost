@@ -1,4 +1,4 @@
-package dev.tomeron.rbxfpsplus.core
+package dev.tomeron.rbxboost.core
 
 import android.util.Base64
 
@@ -17,8 +17,8 @@ class RobloxConfigManager {
         private const val FILES_DIR = "$APP_DIR/files"
         private const val DIR = "$FILES_DIR/ClientSettings"
         private const val FILE = "$DIR/ClientAppSettings.json"
-        private const val BACKUP = "$FILE.rbxfpsplus.bak"
-        private const val NONE_MARKER = "$FILE.rbxfpsplus.none"
+        private const val BACKUP = "$FILE.rbxboost.bak"
+        private const val NONE_MARKER = "$FILE.rbxboost.none"
     }
 
     suspend fun inspect(): ConfigStatus {
