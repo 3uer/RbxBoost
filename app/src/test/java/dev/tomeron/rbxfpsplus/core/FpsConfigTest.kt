@@ -32,7 +32,9 @@ class FpsConfigTest {
     }
 
     @Test fun extractsAndroidReportedRobloxDataDirectory() {
-        val dump = "Package [com.roblox.client]\\n    dataDir=/data/user/0/com.roblox.client\\n"
+        val dump = """Package [com.roblox.client]
+    dataDir=/data/user/0/com.roblox.client
+"""
         assertEquals("/data/user/0/com.roblox.client", RobloxConfigManager.extractDataDir(dump))
     }
 
