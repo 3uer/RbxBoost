@@ -1,5 +1,6 @@
 package dev.tomeron.rbxfpsplus
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -73,19 +74,19 @@ private val Danger = Color(0xFFFF453A)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { RbxBoostApp() }
+        setContent { RbxBoostApp(this@MainActivity) }
     }
 }
 
 @androidx.compose.runtime.Composable
-private fun RbxBoostApp() {
-    val manager = remember { RobloxConfigManager() }
+private fun RbxBoostApp(context: Context) {
+    val manager = remember(context) { RobloxConfigManager(context) }
     val scope = rememberCoroutineScope()
     var fps by remember { mutableIntStateOf(120) }
     var rootReady by remember { mutableStateOf<Boolean?>(null) }
     var status by remember { mutableStateOf<ConfigStatus?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Проверяем устройство…") }
+    var message by remember { mutableStateOf("Checking device…") }
     var messageIsError by remember { mutableStateOf(false) }
 
     fun refresh() {
@@ -96,14 +97,14 @@ private fun RbxBoostApp() {
                 status = if (rootReady == true) manager.inspect() else null
                 messageIsError = rootReady != true || status?.appInstalled == false
                 message = when {
-                    rootReady != true -> "Разреши root-доступ для RbxBoost в менеджере суперпользователя."
-                    status?.appInstalled == false -> "Roblox не найден. Установи игру и повтори проверку."
-                    status?.dataDir == null -> status?.detail ?: "Каталог данных Roblox недоступен."
-                    status?.configuredFps != null -> "В конфигурации найдено значение ${status?.configuredFps} FPS."
-                    else -> "Устройство готово. Конфигурация пока не изменена."
+                    rootReady != true -> "Grant root access to RbxBoost."
+                    status?.appInstalled == false -> "Roblox is not installed."
+                    status?.dataDir == null -> status?.detail ?: "Roblox data directory unavailable."
+                    status?.configuredFps != null -> "Configured: ${status?.configuredFps} FPS."
+                    else -> "Ready. No changes applied."
                 }
             } catch (failure: Exception) {
-                message = failure.message ?: "Не удалось выполнить диагностику."
+                message = failure.message ?: "Diagnostics failed."
                 messageIsError = true
             } finally {
                 busy = false
@@ -117,20 +118,20 @@ private fun RbxBoostApp() {
             try {
                 if (!RootShell.isRootAvailable()) {
                     rootReady = false
-                    message = "Root-доступ не подтверждён. Файл не изменён."
+                    message = "Root access denied. No files changed."
                     messageIsError = true
                 } else {
                     val result = manager.apply(fps)
                     message = if (result.success) {
-                        "Файл конфигурации записан. Это не означает, что Roblox применит выбранный FPS."
+                        "Configuration saved. Roblox may ignore this setting."
                     } else {
-                        result.stderr.ifBlank { result.stdout }.ifBlank { "Не удалось записать конфигурацию." }
+                        result.stderr.ifBlank { result.stdout }.ifBlank { "Could not save configuration." }
                     }
                     messageIsError = !result.success
                     status = manager.inspect()
                 }
             } catch (failure: Exception) {
-                message = failure.message ?: "Неизвестная ошибка при записи."
+                message = failure.message ?: "Unexpected write error."
                 messageIsError = true
             } finally {
                 busy = false
@@ -144,15 +145,15 @@ private fun RbxBoostApp() {
             try {
                 val result = manager.restore()
                 message = when {
-                    result.success && result.stdout.contains("RESTORED_BACKUP") -> "Исходный файл восстановлен."
-                    result.success && result.stdout.contains("REMOVED_CREATED_FILE") -> "Файл, созданный RbxBoost, удалён."
-                    result.success -> "Операция завершена."
-                    else -> result.stderr.ifBlank { result.stdout }.ifBlank { "Не удалось восстановить настройки." }
+                    result.success && result.stdout.contains("RESTORED_BACKUP") -> "Original settings restored."
+                    result.success && result.stdout.contains("REMOVED_CREATED_FILE") -> "RbxBoost configuration removed."
+                    result.success -> "Done."
+                    else -> result.stderr.ifBlank { result.stdout }.ifBlank { "Restore failed." }
                 }
                 messageIsError = !result.success
                 status = manager.inspect()
             } catch (failure: Exception) {
-                message = failure.message ?: "Не удалось восстановить настройки."
+                message = failure.message ?: "Restore failed."
                 messageIsError = true
             } finally {
                 busy = false
@@ -202,7 +203,7 @@ private fun RbxBoostApp() {
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionLabel("СОСТОЯНИЕ")
+                    SectionLabel("DEVICE")
                     Card(
                         colors = CardDefaults.cardColors(containerColor = SurfaceColor),
                         shape = RoundedCornerShape(20.dp),
@@ -217,9 +218,9 @@ private fun RbxBoostApp() {
                                 Spacer(Modifier.width(9.dp))
                                 Text(
                                     when (rootReady) {
-                                        true -> "Root-доступ активен"
-                                        false -> "Нет root-доступа"
-                                        null -> "Проверка доступа"
+                                        true -> "Root access"
+                                        false -> "Root unavailable"
+                                        null -> "Checking root…"
                                     },
                                     color = Color.White,
                                     fontSize = 16.sp,
@@ -233,9 +234,9 @@ private fun RbxBoostApp() {
                                 )
                             }
                             HorizontalDivider(color = DividerColor)
-                            InfoLine("Roblox", if (status?.appInstalled == true) "Установлен" else if (status?.appInstalled == false) "Не найден" else "—")
-                            InfoLine("Конфигурация", status?.configuredFps?.let { "$it FPS" } ?: if (status?.fileExists == true) "Файл найден" else "Не настроена")
-                            InfoLine("Резервная копия", if (status?.backupExists == true) "Есть" else "Нет")
+                            InfoLine("Roblox", if (status?.appInstalled == true) "Installed" else if (status?.appInstalled == false) "Not found" else "—")
+                            InfoLine("Config", status?.configuredFps?.let { "$it FPS" } ?: if (status?.fileExists == true) "File found" else "Not set")
+                            InfoLine("Backup", if (status?.backupExists == true) "Available" else "Нет")
                             if (status?.dataDir != null) {
                                 Text(
                                     status!!.dataDir!!,
@@ -262,14 +263,14 @@ private fun RbxBoostApp() {
                             ) {
                                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Обновить диагностику")
+                                Text("Refresh diagnostics")
                             }
                         }
                     }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionLabel("ЧАСТОТА КАДРОВ")
+                    SectionLabel("FPS")
                     Card(
                         colors = CardDefaults.cardColors(containerColor = SurfaceColor),
                         shape = RoundedCornerShape(20.dp),
@@ -281,7 +282,7 @@ private fun RbxBoostApp() {
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Целевое значение", color = Secondary, fontSize = 12.sp)
+                                    Text("Target frame rate", color = Secondary, fontSize = 12.sp)
                                     Row(verticalAlignment = Alignment.Bottom) {
                                         Text(
                                             fps.toString(),
@@ -334,7 +335,7 @@ private fun RbxBoostApp() {
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent, disabledContainerColor = Elevated)
                             ) {
-                                Text("Применить $fps FPS", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Apply $fps FPS", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             }
 
                             OutlinedButton(
@@ -346,42 +347,12 @@ private fun RbxBoostApp() {
                             ) {
                                 Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Восстановить исходный файл")
+                                Text("Restore original")
                             }
                         }
                     }
                 }
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = SurfaceColor),
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, DividerColor)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(15.dp),
-                        horizontalArrangement = Arrangement.spacedBy(11.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(Icons.Outlined.Info, contentDescription = null, tint = Accent, modifier = Modifier.size(19.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("Экспериментальная настройка", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "Roblox может игнорировать DFIntTaskSchedulerTargetFps: параметр отсутствует в официальном Fast Flag allowlist. Значение здесь не гарантирует такой FPS в игре.",
-                                color = Secondary,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    "RbxBoost  •  Неофициальный инструмент. Без инъекций, патчинга APK и изменения памяти игры.",
-                    color = Secondary,
-                    fontSize = 10.sp,
-                    lineHeight = 15.sp,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                )
             }
         }
     }
