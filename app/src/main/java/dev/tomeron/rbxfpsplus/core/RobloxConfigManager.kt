@@ -30,7 +30,6 @@ class RobloxConfigManager {
         val dump = RootShell.run("dumpsys package $PACKAGE | grep -m1 'dataDir='", 6_000)
         if (!dump.success || dump.stdout.isBlank()) return null
         val path = extractDataDir(dump.stdout) ?: return null
-            ?: return null
         val check = RootShell.run("[ -d ${RootShell.quote(path)} ]", 3_000)
         return path.takeIf { check.success }
     }
