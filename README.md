@@ -2,15 +2,15 @@
 
 **An Android utility for managing Roblox client FPS configuration.**
 
-RbxBoost is an independent Android app focused on safely editing the Roblox client's `ClientSettings/ClientAppSettings.json` configuration. The first development target is Android 17 on the Samsung Galaxy S25 Ultra.
+RbxBoost is an independent Android app focused on safely editing the Roblox client's `files/exe/ClientSettings/ClientAppSettings.json` configuration. The first development target is Android 17 on the Samsung Galaxy S25 Ultra.
 
 > **Alpha software:** this project is experimental. A configured FPS value is not a guarantee that Roblox will render at that frame rate or honor the corresponding flags.
 
 ## Current features
 
 - Root access check with an explicit `uid=0` verification.
-- Roblox package detection (`com.roblox.client`).
-- FPS presets: 60, 90, 120, 144, 165 and 240.
+- Roblox package detection (`com.roblox.client`).\n- Android client config path targeting `files/exe/ClientSettings/ClientAppSettings.json`.
+- Experimental FPS configuration presets: 60, 90, 120, 144, 165 and 240.
 - JSON merge that preserves unrelated existing keys.
 - One-time backup of the original configuration before the first edit.
 - Restore the original file, or remove the file created by RbxBoost.
@@ -62,7 +62,7 @@ GitHub Actions builds the debug APK and uploads it as the `RbxBoost-debug-apk` a
 **Version:** 0.1.0-alpha01  
 **Status:** early development — not ready for a stable release.
 
-Not yet validated on a real device:
+Not yet validated on a real device:\n\n- Whether the Android client still reads the documented `files/exe/ClientSettings` path.\n- Whether current Roblox releases honor any locally supplied FPS configuration.
 
 - Whether current Roblox releases honor the selected FFlags.
 - Whether every supported Android/ROM combination has the expected SELinux and file ownership behavior.
@@ -70,7 +70,7 @@ Not yet validated on a real device:
 
 ## Important FPS note
 
-The selected value is a client configuration request, not an FPS unlock guarantee. Roblox may ignore or change client flags. Actual frame rate is constrained by Roblox, the experience, device performance, thermal throttling, and display refresh rate. Do not expect 240 FPS on a 120 Hz display.
+The selected value is an experimental client configuration request, not an FPS unlock. Roblox introduced a Fast Flag Allowlist in September 2025. `DFIntTaskSchedulerTargetFps` is not included in the published allowlist, so current clients may ignore it entirely. Roblox may change the allowlist at any time. Actual frame rate is constrained by Roblox, the experience, device performance, thermal throttling, and display refresh rate. Do not expect 240 FPS on a 120 Hz display.
 
 ## Contributing
 
