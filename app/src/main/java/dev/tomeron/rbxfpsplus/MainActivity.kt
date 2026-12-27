@@ -52,12 +52,12 @@ private val Green = Color(0xFF63D6A2)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { RbxFpsApp() }
+        setContent { RbxBoostApp() }
     }
 }
 
 @androidx.compose.runtime.Composable
-private fun RbxFpsApp() {
+private fun RbxBoostApp() {
     val manager = remember { RobloxConfigManager() }
     val scope = rememberCoroutineScope()
     var fps by remember { mutableIntStateOf(120) }
@@ -96,7 +96,7 @@ private fun RbxFpsApp() {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("RbxFPS+", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                        Text("RbxBoost", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                         Text("ROBLOX FRAME RATE CONTROL", color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp)
                     }
                     Text("ALPHA", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold,
