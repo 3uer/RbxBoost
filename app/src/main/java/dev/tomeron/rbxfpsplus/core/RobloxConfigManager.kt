@@ -15,7 +15,8 @@ class RobloxConfigManager {
         const val PACKAGE = "com.roblox.client"
         private const val APP_DIR = "/data/user/0/$PACKAGE"
         private const val FILES_DIR = "$APP_DIR/files"
-        private const val DIR = "$FILES_DIR/ClientSettings"
+        private const val EXE_DIR = "$FILES_DIR/exe"
+        private const val DIR = "$EXE_DIR/ClientSettings"
         private const val FILE = "$DIR/ClientAppSettings.json"
         private const val BACKUP = "$FILE.rbxboost.bak"
         private const val NONE_MARKER = "$FILE.rbxboost.none"
@@ -47,9 +48,9 @@ class RobloxConfigManager {
             set -eu
             app_owner=$(stat -c '%u:%g' ${RootShell.quote(APP_DIR)})
             mkdir -p ${RootShell.quote(DIR)}
-            chown "$app_owner" ${RootShell.quote(FILES_DIR)} ${RootShell.quote(DIR)}
-            chmod 700 ${RootShell.quote(FILES_DIR)} ${RootShell.quote(DIR)}
-            command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILES_DIR)} ${RootShell.quote(DIR)} || true
+            chown "$app_owner" ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
+            chmod 700 ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
+            command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)} || true
             if [ ! -e ${RootShell.quote(BACKUP)} ] && [ ! -e ${RootShell.quote(NONE_MARKER)} ]; then
               if [ -f ${RootShell.quote(FILE)} ]; then cp -p ${RootShell.quote(FILE)} ${RootShell.quote(BACKUP)}; else touch ${RootShell.quote(NONE_MARKER)}; fi
             fi
@@ -75,6 +76,7 @@ class RobloxConfigManager {
             elif [ -f ${RootShell.quote(NONE_MARKER)} ]; then
               rm -f ${RootShell.quote(FILE)} ${RootShell.quote(NONE_MARKER)}
               rmdir ${RootShell.quote(DIR)} 2>/dev/null || true
+              rmdir ${RootShell.quote(EXE_DIR)} 2>/dev/null || true
               echo REMOVED_CREATED_FILE
             else
               echo NO_BACKUP
