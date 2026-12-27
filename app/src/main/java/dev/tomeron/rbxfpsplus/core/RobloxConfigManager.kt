@@ -1,5 +1,7 @@
 package dev.tomeron.rbxfpsplus.core
 
+import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Base64
 
 data class ConfigStatus(
@@ -11,7 +13,8 @@ data class ConfigStatus(
     val detail: String
 )
 
-class RobloxConfigManager {
+class RobloxConfigManager(context: Context) {
+    private val appContext = context.applicationContext
     companion object {
         const val PACKAGE = "com.roblox.client"
         private const val CONFIG_RELATIVE_PATH = "files/exe/ClientSettings/ClientAppSettings.json"
@@ -27,11 +30,15 @@ class RobloxConfigManager {
     }
 
     private suspend fun resolveDataDir(): String? {
-        val dump = RootShell.run("dumpsys package $PACKAGE | grep -m1 'dataDir='", 6_000)
-        if (!dump.success || dump.stdout.isBlank()) return null
-        val path = extractDataDir(dump.stdout) ?: return null
-        val check = RootShell.run("[ -d ${RootShell.quote(path)} ]", 3_000)
-        return path.takeIf { check.success }
+        val dataDir = try {
+            @Suppress("DEPRECATION")
+            appContext.packageManager.getApplicationInfo(PACKAGE, 0).dataDir
+        } catch (_: PackageManager.NameNotFoundException) {
+            return null
+        }
+        if (dataDir.isBlank()) return null
+        val check = RootShell.run("[ -d ${RootShell.quote(dataDir)} ]", 3_000)
+        return dataDir.takeIf { check.success }
     }
 
     private fun paths(dataDir: String) = ConfigPaths("$dataDir/$CONFIG_RELATIVE_PATH")
@@ -39,13 +46,13 @@ class RobloxConfigManager {
     suspend fun inspect(): ConfigStatus {
         val installed = RootShell.run("pm path $PACKAGE", 4_000)
         if (!installed.success || installed.stdout.isBlank()) {
-            return ConfigStatus(false, false, null, false, null, "Roblox не найден")
+            return ConfigStatus(false, false, null, false, null, "Roblox not installed")
         }
 
         val dataDir = resolveDataDir()
             ?: return ConfigStatus(
                 true, false, null, false, null,
-                "Roblox установлен, но Android не сообщил доступный каталог данных. Запусти Roblox один раз и повтори диагностику."
+                "Roblox data folder is not accessible. Open Roblox once, then run diagnostics again."
             )
         val p = paths(dataDir)
         val read = RootShell.run(
@@ -54,25 +61,25 @@ class RobloxConfigManager {
         )
         if (!read.success) {
             return ConfigStatus(true, false, null, false, dataDir,
-                read.stderr.ifBlank { "Не удалось прочитать конфигурацию" })
+                read.stderr.ifBlank { "Unable to read configuration" })
         }
         val backup = RootShell.run(
             "[ -f ${RootShell.quote(p.backup)} ] || [ -f ${RootShell.quote(p.noneMarker)} ]",
             3_000
         ).success
         val fps = read.stdout.takeIf { it.isNotBlank() }?.let(FpsConfig::readConfiguredFps)
-        return ConfigStatus(true, read.stdout.isNotBlank(), fps, backup, dataDir, "Проверка завершена")
+        return ConfigStatus(true, read.stdout.isNotBlank(), fps, backup, dataDir, "Diagnostics complete")
     }
 
     suspend fun apply(fps: Int): ShellResult {
         require(fps in FpsConfig.supportedValues)
         val installed = RootShell.run("pm path $PACKAGE", 4_000)
         if (!installed.success || installed.stdout.isBlank()) {
-            return ShellResult(1, "", "Roblox не установлен")
+            return ShellResult(1, "", "Roblox not installed")
         }
 
         val dataDir = resolveDataDir()
-            ?: return ShellResult(1, "", "Не удалось определить каталог данных Roblox через Android Package Manager. Запусти Roblox один раз и повтори диагностику.")
+            ?: return ShellResult(1, "", "Unable to resolve Roblox data folder. Open Roblox once and retry.")
         val p = paths(dataDir)
         val old = RootShell.run(
             "if [ -f ${RootShell.quote(p.file)} ]; then cat ${RootShell.quote(p.file)}; fi",
@@ -82,7 +89,7 @@ class RobloxConfigManager {
 
         val merged = runCatching { FpsConfig.merge(old.stdout, fps) }
             .getOrElse {
-                return ShellResult(1, "", "Текущий JSON повреждён: ${it.message}. Файл не изменён.")
+                return ShellResult(1, "", "Existing JSON is invalid: ${it.message}. No file was changed.")
             }
         val encoded = Base64.encodeToString(merged.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val parent = p.directory
@@ -119,7 +126,7 @@ class RobloxConfigManager {
 
     suspend fun restore(): ShellResult {
         val dataDir = resolveDataDir()
-            ?: return ShellResult(1, "", "Не удалось определить каталог данных Roblox.")
+            ?: return ShellResult(1, "", "Unable to resolve Roblox data folder.")
         val p = paths(dataDir)
         val appRoot = dataDir
         val script = """
