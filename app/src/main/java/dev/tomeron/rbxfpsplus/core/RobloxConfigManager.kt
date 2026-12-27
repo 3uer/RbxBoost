@@ -48,15 +48,20 @@ class RobloxConfigManager {
             set -eu
             am force-stop ${PACKAGE}
             app_owner=$(stat -c '%u:%g' ${RootShell.quote(APP_DIR)})
-            mkdir -p ${RootShell.quote(DIR)}
-            chown "$app_owner" ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
-            chmod 700 ${RootShell.quote(FILES_DIR)} ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
+            umask 077
+            for dir in ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}; do
+              if [ ! -d "$dir" ]; then
+                mkdir "$dir"
+                chown "$app_owner" "$dir"
+                chmod 700 "$dir"
+              fi
+            done
             command -v restorecon >/dev/null 2>&1 && restorecon -R ${RootShell.quote(EXE_DIR)} || true
             if [ ! -e ${RootShell.quote(BACKUP)} ] && [ ! -e ${RootShell.quote(NONE_MARKER)} ]; then
               if [ -f ${RootShell.quote(FILE)} ]; then cp -p ${RootShell.quote(FILE)} ${RootShell.quote(BACKUP)}; else touch ${RootShell.quote(NONE_MARKER)}; fi
             fi
             printf %s ${RootShell.quote(encoded)} | base64 -d > ${RootShell.quote("$FILE.tmp")}
-            chown $(stat -c '%u:%g' ${RootShell.quote(DIR)}) ${RootShell.quote("$FILE.tmp")}
+            chown "$app_owner" ${RootShell.quote("$FILE.tmp")}
             chmod 600 ${RootShell.quote("$FILE.tmp")}
             mv ${RootShell.quote("$FILE.tmp")} ${RootShell.quote(FILE)}
             command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILE)} || true
