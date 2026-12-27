@@ -10,14 +10,14 @@ RbxBoost is an independent Android app focused on safely editing the Roblox clie
 
 - Root access check with an explicit `uid=0` verification.
 - Roblox package detection (`com.roblox.client`).
-- Android client config path targeting `files/exe/ClientSettings/ClientAppSettings.json`.
+- Android client config path targeting `files/exe/ClientSettings/ClientAppSettings.json`, resolved from the installed package's `dataDir` reported by Android Package Manager (not a hard-coded `/data/user/0` assumption).
 - Experimental FPS configuration presets: 60, 90, 120, 144, 165 and 240.
 - JSON merge that preserves unrelated existing keys.
 - One-time backup of the original configuration before the first edit.
 - Restore the original file, or remove the file created by RbxBoost.
 - Force-stop Roblox after applying or restoring settings so it can read the file on its next launch.
 - Bounded shell command execution with process cleanup on timeout.
-- Dark blue/cyan Compose interface.
+- Minimal, iOS-inspired dark Compose interface with restrained system colors, clear hierarchy, and compact status rows.
 - GitHub Actions workflow for unit tests and debug APK builds.
 
 ## Safety model
@@ -68,6 +68,7 @@ Not yet validated on a real device:
 
 - Whether the Android client still reads the documented `files/exe/ClientSettings` path.
 - Whether current Roblox releases honor any locally supplied FPS configuration.
+- Whether Android's `dumpsys package` exposes the expected `dataDir` on every supported ROM and multi-user profile.
 - Whether every supported Android/ROM combination has the expected SELinux and file ownership behavior.
 - Actual in-game FPS on different experiences, refresh rates, and thermal conditions.
 
