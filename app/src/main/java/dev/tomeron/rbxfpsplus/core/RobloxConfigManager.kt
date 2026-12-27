@@ -30,15 +30,29 @@ class RobloxConfigManager(context: Context) {
     }
 
     private suspend fun resolveDataDir(): String? {
-        val dataDir = try {
+        val packageManagerPath = try {
             @Suppress("DEPRECATION")
             appContext.packageManager.getApplicationInfo(PACKAGE, 0).dataDir
         } catch (_: PackageManager.NameNotFoundException) {
-            return null
+            null
+        } catch (_: SecurityException) {
+            null
         }
-        if (dataDir.isBlank()) return null
-        val check = RootShell.run("[ -d ${RootShell.quote(dataDir)} ]", 3_000)
-        return dataDir.takeIf { check.success }
+
+        val shellDump = if (packageManagerPath.isNullOrBlank()) {
+            RootShell.run("dumpsys package $PACKAGE", 5_000).stdout
+        } else {
+            ""
+        }
+        val shellPath = extractDataDir(shellDump)
+        val candidates = listOfNotNull(packageManagerPath, shellPath).distinct()
+
+        for (candidate in candidates) {
+            if (!candidate.startsWith("/") || candidate.contains("/../")) continue
+            val check = RootShell.run("[ -d ${RootShell.quote(candidate)} ]", 3_000)
+            if (check.success) return candidate
+        }
+        return null
     }
 
     private fun paths(dataDir: String) = ConfigPaths("$dataDir/$CONFIG_RELATIVE_PATH")
