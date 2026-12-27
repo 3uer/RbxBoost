@@ -15,6 +15,9 @@ class RobloxConfigManager {
     companion object {
         const val PACKAGE = "com.roblox.client"
         private const val CONFIG_RELATIVE_PATH = "files/exe/ClientSettings/ClientAppSettings.json"
+
+        internal fun extractDataDir(packageDump: String): String? =
+            Regex("dataDir=([^\\\\s]+)").find(packageDump)?.groupValues?.getOrNull(1)
     }
 
     private data class ConfigPaths(val file: String) {
