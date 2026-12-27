@@ -27,32 +27,24 @@ class RobloxConfigManager {
         if (!installed.success || installed.stdout.isBlank()) {
             return ConfigStatus(false, false, null, false, "Roblox не найден")
         }
-
         val read = RootShell.run(
             "if [ -f ${RootShell.quote(FILE)} ]; then cat ${RootShell.quote(FILE)}; fi",
             4_000
         )
         if (!read.success) {
-            return ConfigStatus(
-                true, false, null, false,
-                read.stderr.ifBlank { "Не удалось прочитать конфигурацию" }
-            )
+            return ConfigStatus(true, false, null, false,
+                read.stderr.ifBlank { "Не удалось прочитать конфигурацию" })
         }
-
         val backup = RootShell.run(
             "[ -f ${RootShell.quote(BACKUP)} ] || [ -f ${RootShell.quote(NONE_MARKER)} ]",
             3_000
         ).success
         val fps = read.stdout.takeIf { it.isNotBlank() }?.let(FpsConfig::readConfiguredFps)
-
-        return ConfigStatus(
-            true, read.stdout.isNotBlank(), fps, backup, "Проверка завершена"
-        )
+        return ConfigStatus(true, read.stdout.isNotBlank(), fps, backup, "Проверка завершена")
     }
 
     suspend fun apply(fps: Int): ShellResult {
         require(fps in FpsConfig.supportedValues)
-
         val installed = RootShell.run("pm path $PACKAGE", 4_000)
         if (!installed.success || installed.stdout.isBlank()) {
             return ShellResult(1, "", "Roblox не установлен")
@@ -66,26 +58,18 @@ class RobloxConfigManager {
 
         val merged = runCatching { FpsConfig.merge(old.stdout, fps) }
             .getOrElse {
-                return ShellResult(
-                    1, "", "Текущий JSON повреждён: ${it.message}. Файл не изменён."
-                )
+                return ShellResult(1, "", "Текущий JSON повреждён: ${it.message}. Файл не изменён.")
             }
-        val encoded = Base64.encodeToString(
-            merged.toByteArray(Charsets.UTF_8),
-            Base64.NO_WRAP
-        )
+        val encoded = Base64.encodeToString(merged.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
 
         val script = """
             set -eu
             am force-stop $PACKAGE
-
             app_owner=\$(stat -c '%u:%g' ${RootShell.quote(APP_DIR)})
             umask 077
-
             mkdir -p ${RootShell.quote(DIR)}
-            chown "\$app_owner" ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
+            chown "$app_owner" ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
             chmod 700 ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
-
             command -v restorecon >/dev/null 2>&1 && restorecon -R ${RootShell.quote(EXE_DIR)} || true
 
             if [ ! -e ${RootShell.quote(BACKUP)} ] && [ ! -e ${RootShell.quote(NONE_MARKER)} ]; then
@@ -96,26 +80,23 @@ class RobloxConfigManager {
                 fi
             fi
 
-            printf %s ${RootShell.quote(encoded)} | base64 -d > ${RootShell.quote("$FILE.tmp")}
-            chown "\$app_owner" ${RootShell.quote("$FILE.tmp")}
-            chmod 600 ${RootShell.quote("$FILE.tmp")}
-            mv ${RootShell.quote("$FILE.tmp")} ${RootShell.quote(FILE)}
-
+            printf %s ${RootShell.quote(encoded)} | base64 -d > ${RootShell.quote("${'$'}FILE.tmp")}
+            chown "$app_owner" ${RootShell.quote("${'$'}FILE.tmp")}
+            chmod 600 ${RootShell.quote("${'$'}FILE.tmp")}
+            mv ${RootShell.quote("${'$'}FILE.tmp")} ${RootShell.quote(FILE)}
             command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILE)} || true
             cat ${RootShell.quote(FILE)}
         """.trimIndent()
-
         return RootShell.run(script, 8_000)
     }
 
     suspend fun restore(): ShellResult {
         val script = """
             set -eu
-
             if [ -f ${RootShell.quote(BACKUP)} ]; then
                 am force-stop $PACKAGE
-                cp -p ${RootShell.quote(BACKUP)} ${RootShell.quote("$FILE.restore")}
-                mv ${RootShell.quote("$FILE.restore")} ${RootShell.quote(FILE)}
+                cp -p ${RootShell.quote(BACKUP)} ${RootShell.quote("${'$'}FILE.restore")}
+                mv ${RootShell.quote("${'$'}FILE.restore")} ${RootShell.quote(FILE)}
                 command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILE)} || true
                 rm -f ${RootShell.quote(BACKUP)} ${RootShell.quote(NONE_MARKER)}
                 echo RESTORED_BACKUP
@@ -130,7 +111,6 @@ class RobloxConfigManager {
                 exit 2
             fi
         """.trimIndent()
-
         return RootShell.run(script, 8_000)
     }
 }
