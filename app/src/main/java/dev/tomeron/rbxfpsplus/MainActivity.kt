@@ -122,7 +122,7 @@ private fun RbxBoostApp() {
 
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("ЦЕЛЕВАЯ ЧАСТОТА", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("ЭКСПЕРИМЕНТАЛЬНЫЙ FPS-ПАРАМЕТР", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text("$fps", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(8.dp))
@@ -185,7 +185,7 @@ private fun RbxBoostApp() {
 
                 Spacer(Modifier.weight(1f))
                 Text("Только конфигурация клиента • Без инъекций и изменения памяти игры", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
-                Text("FPS зависит от Roblox, игры, температуры и дисплея. Разблокировка не гарантирует заданную частоту.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                Text("Roblox может игнорировать DFIntTaskSchedulerTargetFps: этот параметр отсутствует в официальном allowlist. Приложение не гарантирует разблокировку FPS.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
             }
         }
     }
