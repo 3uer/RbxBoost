@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.roblox.client" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:label="RbxBoost"
