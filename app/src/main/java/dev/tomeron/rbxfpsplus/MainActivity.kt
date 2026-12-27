@@ -70,7 +70,7 @@ private fun RbxBoostApp() {
         scope.launch {
             busy = true
             rootReady = RootShell.isRootAvailable()
-            if (rootReady == true) status = manager.inspect()
+            status = if (rootReady == true) manager.inspect() else null
             message = when {
                 rootReady != true -> "Root не предоставлен. Разреши запрос Superuser и повтори проверку."
                 status?.appInstalled == false -> "Roblox не найден на устройстве."
@@ -178,7 +178,7 @@ private fun RbxBoostApp() {
                                     status = manager.inspect()
                                     busy = false
                                 }
-                            }, enabled = !busy && rootReady == true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)
+                            }, enabled = !busy && rootReady == true && status?.backupExists == true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)
                         ) { Text("Восстановить оригинальные настройки") }
                     }
                 }
