@@ -1,5 +1,4 @@
-name: Android CI
-run-name: Android CI • ${{ github.event_name }}
+name: RbxBoost Android CI
 
 "on":
   push:
@@ -28,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Locate Android SDK manager
+      - name: Locate Android SDK manager and install SDK 36
         shell: bash
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
@@ -36,13 +35,8 @@ jobs:
             echo "Android SDK command-line tools were not found in $ANDROID_HOME"
             exit 1
           fi
-          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-
-      - name: Accept Android SDK licenses
-        run: yes | "$SDKMANAGER" --licenses
-
-      - name: Install Android SDK 36
-        run: "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -58,6 +52,6 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: RbxFPSPlus-debug-apk
+          name: RbxBoost-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
