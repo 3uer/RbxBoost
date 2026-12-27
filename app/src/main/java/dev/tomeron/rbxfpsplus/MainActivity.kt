@@ -65,7 +65,6 @@ private fun RbxBoostApp() {
     var status by remember { mutableStateOf<ConfigStatus?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Проверяем доступ…") }
-    var error by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch {
@@ -78,7 +77,6 @@ private fun RbxBoostApp() {
                 status?.configuredFps != null -> "Найдена настройка ${status?.configuredFps} FPS."
                 else -> "Root доступен. Конфигурация готова к настройке."
             }
-            error = rootReady != true || status?.appInstalled == false
             busy = false
         }
     }
@@ -152,10 +150,8 @@ private fun RbxBoostApp() {
                             onClick = {
                                 scope.launch {
                                     busy = true
-                                    error = false
                                     if (!RootShell.isRootAvailable()) {
                                         message = "Root недоступен. Настройки не изменены."
-                                        error = true
                                     } else {
                                         val result = manager.apply(fps)
                                         if (result.success) {
@@ -163,7 +159,6 @@ private fun RbxBoostApp() {
                                             status = manager.inspect()
                                         } else {
                                             message = result.stderr.ifBlank { result.stdout }.ifBlank { "Не удалось применить настройку." }
-                                            error = true
                                         }
                                     }
                                     busy = false
@@ -180,7 +175,6 @@ private fun RbxBoostApp() {
                                     busy = true
                                     val result = manager.restore()
                                     message = if (result.success) "Исходная конфигурация восстановлена." else result.stderr.ifBlank { result.stdout }
-                                    error = !result.success
                                     status = manager.inspect()
                                     busy = false
                                 }
