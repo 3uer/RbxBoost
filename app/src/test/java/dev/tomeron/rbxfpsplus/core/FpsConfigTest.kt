@@ -30,4 +30,13 @@ class FpsConfigTest {
     @Test fun malformedJsonIsNotSilentlyOverwritten() {
         assertThrows(org.json.JSONException::class.java) { FpsConfig.merge("not-json", 120) }
     }
+
+    @Test fun extractsAndroidReportedRobloxDataDirectory() {
+        val dump = "Package [com.roblox.client]\\n    dataDir=/data/user/0/com.roblox.client\\n"
+        assertEquals("/data/user/0/com.roblox.client", RobloxConfigManager.extractDataDir(dump))
+    }
+
+    @Test fun missingDataDirectoryIsNotGuessed() {
+        assertEquals(null, RobloxConfigManager.extractDataDir("Package [com.roblox.client]"))
+    }
 }
