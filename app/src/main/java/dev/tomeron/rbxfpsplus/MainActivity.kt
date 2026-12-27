@@ -155,7 +155,7 @@ private fun RbxBoostApp() {
                                     } else {
                                         val result = manager.apply(fps)
                                         if (result.success) {
-                                            message = "Настройка записана и проверена чтением файла. Перезапусти Roblox. Это не гарантирует фактические $fps FPS."
+                                            message = "Файл записан. Roblox может игнорировать этот параметр: он не входит в официальный Fast Flag allowlist."
                                             status = manager.inspect()
                                         } else {
                                             message = result.stderr.ifBlank { result.stdout }.ifBlank { "Не удалось применить настройку." }
