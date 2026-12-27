@@ -25,11 +25,11 @@ object RootShell {
                         process.destroyForcibly()
                         outThread.join(300)
                         errThread.join(300)
-                        return@withTimeout ShellResult(124, stdout.toString(Charsets.UTF_8), "Command timed out")
+                        return@withTimeout ShellResult(124, String(stdout.toByteArray(), Charsets.UTF_8), "Command timed out")
                     }
                     outThread.join(500)
                     errThread.join(500)
-                    ShellResult(process.exitValue(), stdout.toString(Charsets.UTF_8).trim(), stderr.toString(Charsets.UTF_8).trim())
+                    ShellResult(process.exitValue(), String(stdout.toByteArray(), Charsets.UTF_8).trim(), String(stderr.toByteArray(), Charsets.UTF_8).trim())
                 } finally {
                     if (process.isAlive) process.destroyForcibly()
                 }
