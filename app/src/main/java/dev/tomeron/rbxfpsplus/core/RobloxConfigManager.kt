@@ -39,20 +39,17 @@ class RobloxConfigManager(context: Context) {
             null
         }
 
-        val shellDump = if (packageManagerPath.isNullOrBlank()) {
-            RootShell.run("dumpsys package $PACKAGE", 5_000).stdout
-        } else {
-            ""
+        suspend fun verify(path: String?): String? {
+            if (path.isNullOrBlank() || !path.startsWith("/") || path.contains("/../")) return null
+            val result = RootShell.run("[ -d ${RootShell.quote(path)} ]", 3_000)
+            return path.takeIf { result.success }
         }
-        val shellPath = extractDataDir(shellDump)
-        val candidates = listOfNotNull(packageManagerPath, shellPath).distinct()
 
-        for (candidate in candidates) {
-            if (!candidate.startsWith("/") || candidate.contains("/../")) continue
-            val check = RootShell.run("[ -d ${RootShell.quote(candidate)} ]", 3_000)
-            if (check.success) return candidate
-        }
-        return null
+        verify(packageManagerPath)?.let { return it }
+
+        val dump = RootShell.run("dumpsys package $PACKAGE", 5_000)
+        val shellPath = extractDataDir(dump.stdout)
+        return verify(shellPath)
     }
 
     private fun paths(dataDir: String) = ConfigPaths("$dataDir/$CONFIG_RELATIVE_PATH")
