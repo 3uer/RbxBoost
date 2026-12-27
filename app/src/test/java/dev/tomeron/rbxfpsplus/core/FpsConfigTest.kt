@@ -11,7 +11,14 @@ class FpsConfigTest {
         assertEquals(120, org.json.JSONObject(merged).getInt(FpsConfig.FPS_KEY))
     }
 
-    @Test fun mergeDoesNotAddUnrelatedOrUnverifiedFlags() {\n        val merged = FpsConfig.merge(null, 90)\n        val json = org.json.JSONObject(merged)\n        assertEquals(1, json.length())\n        assertEquals(90, json.getInt(FpsConfig.FPS_KEY))\n    }\n\n    @Test fun mergeCreatesConfigWhenNoneExists() {
+    @Test fun mergeDoesNotAddUnrelatedOrUnverifiedFlags() {
+        val merged = FpsConfig.merge(null, 90)
+        val json = org.json.JSONObject(merged)
+        assertEquals(1, json.length())
+        assertEquals(90, json.getInt(FpsConfig.FPS_KEY))
+    }
+
+    @Test fun mergeCreatesConfigWhenNoneExists() {
         val merged = FpsConfig.merge(null, 90)
         assertEquals(90, FpsConfig.readConfiguredFps(merged))
     }
