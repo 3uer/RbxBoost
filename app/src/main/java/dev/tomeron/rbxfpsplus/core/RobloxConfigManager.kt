@@ -65,10 +65,10 @@ class RobloxConfigManager {
         val script = """
             set -eu
             am force-stop $PACKAGE
-            app_owner=\$(stat -c '%u:%g' ${RootShell.quote(APP_DIR)})
+            app_owner=$(stat -c '%u:%g' ${RootShell.quote(APP_DIR)})
             umask 077
             mkdir -p ${RootShell.quote(DIR)}
-            chown "$app_owner" ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
+            chown "${'$'}app_owner" ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
             chmod 700 ${RootShell.quote(EXE_DIR)} ${RootShell.quote(DIR)}
             command -v restorecon >/dev/null 2>&1 && restorecon -R ${RootShell.quote(EXE_DIR)} || true
 
@@ -81,7 +81,7 @@ class RobloxConfigManager {
             fi
 
             printf %s ${RootShell.quote(encoded)} | base64 -d > ${RootShell.quote("${'$'}FILE.tmp")}
-            chown "$app_owner" ${RootShell.quote("${'$'}FILE.tmp")}
+            chown "${'$'}app_owner" ${RootShell.quote("${'$'}FILE.tmp")}
             chmod 600 ${RootShell.quote("${'$'}FILE.tmp")}
             mv ${RootShell.quote("${'$'}FILE.tmp")} ${RootShell.quote(FILE)}
             command -v restorecon >/dev/null 2>&1 && restorecon ${RootShell.quote(FILE)} || true
