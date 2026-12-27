@@ -17,7 +17,7 @@ class RobloxConfigManager {
         private const val CONFIG_RELATIVE_PATH = "files/exe/ClientSettings/ClientAppSettings.json"
 
         internal fun extractDataDir(packageDump: String): String? =
-            Regex("dataDir=([^\\\\s]+)").find(packageDump)?.groupValues?.getOrNull(1)
+            Regex("dataDir=([^\\s]+)").find(packageDump)?.groupValues?.getOrNull(1)
     }
 
     private data class ConfigPaths(val file: String) {
@@ -29,7 +29,7 @@ class RobloxConfigManager {
     private suspend fun resolveDataDir(): String? {
         val dump = RootShell.run("dumpsys package $PACKAGE | grep -m1 'dataDir='", 6_000)
         if (!dump.success || dump.stdout.isBlank()) return null
-        val path = Regex("dataDir=([^\\s]+)").find(dump.stdout)?.groupValues?.getOrNull(1)
+        val path = extractDataDir(dump.stdout) ?: return null
             ?: return null
         val check = RootShell.run("[ -d ${RootShell.quote(path)} ]", 3_000)
         return path.takeIf { check.success }
