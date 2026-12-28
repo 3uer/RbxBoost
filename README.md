@@ -2,7 +2,7 @@
 
 **An Android utility for safely managing experimental Roblox client configuration.**
 
-RbxBoost is an independent Android app focused on safely editing the Roblox client's `files/exe/ClientSettings/ClientAppSettings.json` configuration. The first development target is Android 17 on the Samsung Galaxy S25 Ultra.
+RbxBoost is an independent Android app that applies Android GameManager FPS overrides to Roblox through Root. The first development target is Android 17 on the Samsung Galaxy S25 Ultra.
 
 > **Alpha software:** this project is experimental. A configured FPS value is not a guarantee that Roblox will render at that frame rate or honor the corresponding flags.
 
@@ -11,18 +11,18 @@ RbxBoost is an independent Android app focused on safely editing the Roblox clie
 - Root access check with an explicit `uid=0` verification.
 - Roblox package detection (`com.roblox.client`).
 - Android client config path targeting `files/exe/ClientSettings/ClientAppSettings.json`, resolved from the installed package's `dataDir` reported by Android Package Manager (not a hard-coded `/data/user/0` assumption).
-- Experimental FPS configuration presets: 60, 90, 120, 144, 165 and 240.
-- JSON merge that preserves unrelated existing keys.
-- One-time backup of the original configuration before the first edit.
-- Restore the original file, or remove the file created by RbxBoost.
-- Force-stop Roblox after applying or restoring settings so it can read the file on its next launch.
+- GameManager FPS presets: 60, 90 and 120.
+- Applies `cmd game set --fps N com.roblox.client` and activates Android's `custom` game mode.
+- Verifies the selected mode and persisted FPS override using `cmd game list-modes` and `cmd game list-configs`.
+- Remembers the previously selected game mode and offers a restore action that disables the FPS override and returns to that mode.
+- No Roblox JSON edits or forced game restarts are required for the GameManager backend.
 - Bounded shell command execution with process cleanup on timeout.
 - Minimal, iOS-inspired dark Compose interface with restrained system colors, clear hierarchy, and compact status rows.
 - GitHub Actions workflow for unit tests and debug APK builds.
 
 ## Safety model
 
-- Root is used only to manage the Roblox client configuration file.
+- Root is used only to call Android GameManager commands for the Roblox package.
 - The app does **not** inject code, hook the game, modify process memory, patch the APK, or bypass anti-cheat.
 - Existing JSON keys are preserved when applying an FPS preset.
 - Malformed JSON is rejected; the app does not silently overwrite it.
@@ -74,7 +74,7 @@ Not yet validated on a real device:
 
 ## Important FPS note
 
-The selected value is an experimental client configuration request, not an FPS unlock. Roblox introduced a Fast Flag Allowlist in September 2025. `DFIntTaskSchedulerTargetFps` is not included in the published allowlist, so current clients may ignore it entirely. Roblox may change the allowlist at any time. Actual frame rate is constrained by Roblox, the experience, device performance, thermal throttling, and display refresh rate. Do not expect 240 FPS on a 120 Hz display.
+The selected value is an Android GameManager FPS override request, not a guarantee of rendered FPS. Android or the game may ignore or cap the override. Actual frame rate is constrained by Roblox, the experience, device performance, thermal throttling, and display refresh rate. A 120 Hz display cannot show 240 distinct frames per second. RbxBoost offers 60/90/120 presets and verifies that Android retained the custom-mode override, but in-game FPS must still be tested on the device.
 
 ## Contributing
 
