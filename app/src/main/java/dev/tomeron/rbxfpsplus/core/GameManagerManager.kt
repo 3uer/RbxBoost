@@ -6,6 +6,7 @@ data class GameManagerStatus(
     val currentMode: String?,
     val fpsOverride: Int?,
     val customModeAvailable: Boolean,
+    val restoreAvailable: Boolean,
     val detail: String
 )
 
@@ -39,17 +40,19 @@ class GameManagerManager(context: Context) {
         val modes = RootShell.run("cmd game list-modes $PACKAGE", 4_000)
         val configs = RootShell.run("cmd game list-configs $PACKAGE", 4_000)
         if (!modes.success) {
-            return GameManagerStatus(null, null, false,
+            return GameManagerStatus(null, null, false, false,
                 modes.stderr.ifBlank { modes.stdout }.ifBlank { "GameManager unavailable" })
         }
         if (!configs.success) {
             return GameManagerStatus(parseCurrentMode(modes.stdout), null, supportsCustomMode(modes.stdout),
+                preferences.contains(KEY_PREVIOUS_MODE),
                 configs.stderr.ifBlank { configs.stdout }.ifBlank { "Unable to read GameManager config" })
         }
         return GameManagerStatus(
             currentMode = parseCurrentMode(modes.stdout),
             fpsOverride = parseCustomFps(configs.stdout),
             customModeAvailable = supportsCustomMode(modes.stdout),
+            restoreAvailable = preferences.contains(KEY_PREVIOUS_MODE) || parseCustomFps(configs.stdout) != null,
             detail = "GameManager diagnostics complete"
         )
     }
