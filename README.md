@@ -1,6 +1,6 @@
 # RbxBoost
 
-**A minimal Android Roblox FPS utility powered by Android GameManager via Root.**
+**A minimal Android Roblox FPS utility powered by Android GameManager via Root/Temp Root.**
 
 RbxBoost applies Android GameManager FPS overrides to Roblox (com.roblox.client). The first device target is Android 17 on the Samsung Galaxy S25 Ultra.
 
