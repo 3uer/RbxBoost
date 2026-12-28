@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 object FpsConfig {
     const val FPS_KEY = "DFIntTaskSchedulerTargetFps"
-    val supportedValues = listOf(60, 90, 120, 144, 165, 240)
+    val supportedValues = listOf(60, 90, 120)
 
     fun merge(original: String?, fps: Int): String {
         require(fps in supportedValues) { "Unsupported FPS value" }
