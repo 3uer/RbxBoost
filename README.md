@@ -17,7 +17,7 @@ RbxBoost applies Android GameManager FPS overrides to Roblox (com.roblox.client)
 - Remembers the previously selected mode and FPS override before the first change.
 - Restore action disables the app's FPS override and returns to the previously selected mode and FPS value.
 - Bounded root shell execution with timeout and process cleanup.
-- Minimal English-first dark Compose interface.
+- Minimal English-first FPS-focused dark interface with no clutter.
 - GitHub Actions unit tests and debug APK build.
 
 ## How it works
@@ -45,7 +45,7 @@ gradle :app:assembleDebug --no-daemon
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-GitHub Actions uploads the debug APK as the `RbxBoost-debug-apk` artifact.
+GitHub Actions runs unit tests and builds the debug APK. Release APKs are published on GitHub Releases.
 
 ## FPS limitations
 
@@ -55,8 +55,8 @@ RbxBoost verifies that Android retained the requested override; it cannot certif
 
 ## Project status
 
-**Version:** 0.1.0-alpha03  
-**Status:** experimental; device validation is in progress.
+**Version:** 1.0.0  
+**Status:** first stable release.
 
 ## Disclaimer
 
