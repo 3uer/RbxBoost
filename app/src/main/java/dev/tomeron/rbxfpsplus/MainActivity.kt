@@ -335,7 +335,7 @@ private fun RbxBoostApp(context: Context) {
 
                             OutlinedButton(
                                 onClick = { restoreOriginal() },
-                                enabled = !busy && rootReady == true && status?.appInstalled == true,
+                                enabled = !busy && rootReady == true && status?.appInstalled == true && gameStatus?.restoreAvailable == true,
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, DividerColor)
