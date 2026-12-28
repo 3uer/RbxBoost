@@ -81,10 +81,12 @@ class MainActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun RbxBoostApp(context: Context) {
     val manager = remember(context) { RobloxConfigManager(context) }
+    val gameManager = remember(context) { GameManagerManager(context) }
     val scope = rememberCoroutineScope()
     var fps by remember { mutableIntStateOf(120) }
     var rootReady by remember { mutableStateOf<Boolean?>(null) }
     var status by remember { mutableStateOf<ConfigStatus?>(null) }
+    var gameStatus by remember { mutableStateOf<GameManagerStatus?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Checking device…") }
     var messageIsError by remember { mutableStateOf(false) }
@@ -95,13 +97,15 @@ private fun RbxBoostApp(context: Context) {
             try {
                 rootReady = RootShell.isRootAvailable()
                 status = if (rootReady == true) manager.inspect() else null
+                gameStatus = if (rootReady == true && status?.appInstalled == true) gameManager.inspect() else null
                 messageIsError = rootReady != true || status?.appInstalled == false
                 message = when {
                     rootReady != true -> "Grant root access to RbxBoost."
                     status?.appInstalled == false -> "Roblox is not installed."
-                    status?.dataDir == null -> status?.detail ?: "Roblox data directory unavailable."
-                    status?.configuredFps != null -> "Configured: ${status?.configuredFps} FPS."
-                    else -> "Ready. No changes applied."
+                    status?.appInstalled == true && gameStatus?.fpsOverride != null ->
+                        "GameManager: ${gameStatus?.fpsOverride} FPS."
+                    status?.appInstalled == true -> "Ready. Select an FPS target."
+                    else -> "Roblox is not installed."
                 }
             } catch (failure: Exception) {
                 message = failure.message ?: "Diagnostics failed."
@@ -118,20 +122,20 @@ private fun RbxBoostApp(context: Context) {
             try {
                 if (!RootShell.isRootAvailable()) {
                     rootReady = false
-                    message = "Root access denied. No files changed."
+                    message = "Root access denied. No settings changed."
                     messageIsError = true
                 } else {
-                    val result = manager.apply(fps)
+                    val result = gameManager.apply(fps)
+                    gameStatus = gameManager.inspect()
                     message = if (result.success) {
-                        "Configuration saved. Roblox may ignore this setting."
+                        "GameManager set to $fps FPS. Launch Roblox to test."
                     } else {
-                        result.stderr.ifBlank { result.stdout }.ifBlank { "Could not save configuration." }
+                        result.stderr.ifBlank { result.stdout }.ifBlank { "Could not apply GameManager setting." }
                     }
                     messageIsError = !result.success
-                    status = manager.inspect()
                 }
             } catch (failure: Exception) {
-                message = failure.message ?: "Unexpected write error."
+                message = failure.message ?: "Unexpected GameManager error."
                 messageIsError = true
             } finally {
                 busy = false
@@ -143,15 +147,14 @@ private fun RbxBoostApp(context: Context) {
         scope.launch {
             busy = true
             try {
-                val result = manager.restore()
-                message = when {
-                    result.success && result.stdout.contains("RESTORED_BACKUP") -> "Original settings restored."
-                    result.success && result.stdout.contains("REMOVED_CREATED_FILE") -> "RbxBoost configuration removed."
-                    result.success -> "Done."
-                    else -> result.stderr.ifBlank { result.stdout }.ifBlank { "Restore failed." }
+                val result = gameManager.restore()
+                gameStatus = gameManager.inspect()
+                message = if (result.success) {
+                    "GameManager default mode restored."
+                } else {
+                    result.stderr.ifBlank { result.stdout }.ifBlank { "Restore failed." }
                 }
                 messageIsError = !result.success
-                status = manager.inspect()
             } catch (failure: Exception) {
                 message = failure.message ?: "Restore failed."
                 messageIsError = true
@@ -235,8 +238,8 @@ private fun RbxBoostApp(context: Context) {
                             }
                             HorizontalDivider(color = DividerColor)
                             InfoLine("Roblox", if (status?.appInstalled == true) "Installed" else if (status?.appInstalled == false) "Not found" else "—")
-                            InfoLine("Config", status?.configuredFps?.let { "$it FPS" } ?: if (status?.fileExists == true) "File found" else "Not set")
-                            InfoLine("Backup", if (status?.backupExists == true) "Available" else "None")
+                            InfoLine("Game mode", gameStatus?.currentMode ?: "—")
+                            InfoLine("FPS override", gameStatus?.fpsOverride?.let { "$it FPS" } ?: "Not set")
                             Text(
                                 message,
                                 color = if (messageIsError) Warning else Secondary,
@@ -320,7 +323,7 @@ private fun RbxBoostApp(context: Context) {
 
                             Button(
                                 onClick = { applySelectedFps() },
-                                enabled = !busy && rootReady == true && status?.appInstalled == true && status?.dataDir != null,
+                                enabled = !busy && rootReady == true && status?.appInstalled == true && gameStatus?.customModeAvailable == true,
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent, disabledContainerColor = Elevated)
@@ -330,14 +333,14 @@ private fun RbxBoostApp(context: Context) {
 
                             OutlinedButton(
                                 onClick = { restoreOriginal() },
-                                enabled = !busy && rootReady == true && status?.backupExists == true,
+                                enabled = !busy && rootReady == true && status?.appInstalled == true,
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, DividerColor)
                             ) {
                                 Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Restore original")
+                                Text("Restore GameManager default")
                             }
                         }
                     }
