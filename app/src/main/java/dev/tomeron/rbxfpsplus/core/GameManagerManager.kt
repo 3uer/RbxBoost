@@ -16,6 +16,7 @@ class GameManagerManager(context: Context) {
         const val PACKAGE = RobloxConfigManager.PACKAGE
         private const val PREFS = "game_manager_state"
         private const val KEY_PREVIOUS_MODE = "previous_mode"
+        private const val KEY_PREVIOUS_FPS = "previous_fps"
 
         internal fun parseCurrentMode(output: String): String? =
             Regex("current mode:\\s*([a-zA-Z0-9_-]+)", RegexOption.IGNORE_CASE)
@@ -60,7 +61,10 @@ class GameManagerManager(context: Context) {
             return ShellResult(1, "", "This Android build does not expose GameManager custom mode for Roblox.")
         }
         if (!preferences.contains(KEY_PREVIOUS_MODE)) {
-            preferences.edit().putString(KEY_PREVIOUS_MODE, before.currentMode ?: "performance").apply()
+            preferences.edit()
+                .putString(KEY_PREVIOUS_MODE, before.currentMode ?: "performance")
+                .putInt(KEY_PREVIOUS_FPS, before.fpsOverride ?: 0)
+                .apply()
         }
 
         val set = RootShell.run("cmd game set --fps $fps $PACKAGE", 5_000)
@@ -80,11 +84,12 @@ class GameManagerManager(context: Context) {
         val previousMode = preferences.getString(KEY_PREVIOUS_MODE, "performance")
             ?.takeIf { it in listOf("standard", "performance", "battery", "custom") }
             ?: "performance"
-        val clear = RootShell.run("cmd game set --fps 0 $PACKAGE", 5_000)
+        val previousFps = preferences.getInt(KEY_PREVIOUS_FPS, 0)
+        val clear = RootShell.run("cmd game set --fps $previousFps $PACKAGE", 5_000)
         if (!clear.success) return clear
         val mode = RootShell.run("cmd game mode $previousMode $PACKAGE", 5_000)
         if (!mode.success) return mode
-        preferences.edit().remove(KEY_PREVIOUS_MODE).apply()
-        return ShellResult(0, "GAME_MANAGER_RESTORED:$previousMode", "")
+        preferences.edit().remove(KEY_PREVIOUS_MODE).remove(KEY_PREVIOUS_FPS).apply()
+        return ShellResult(0, "GAME_MANAGER_RESTORED:$previousMode:$previousFps", "")
     }
 }
