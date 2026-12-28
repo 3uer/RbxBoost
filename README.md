@@ -1,6 +1,6 @@
 # RbxBoost
 
-**A minimal Android Roblox FPS utility powered by Android GameManager and Root.**
+**A minimal Android Roblox FPS utility powered by Android GameManager via Root.**
 
 RbxBoost applies Android GameManager FPS overrides to Roblox (com.roblox.client). The first device target is Android 17 on the Samsung Galaxy S25 Ultra.
 
@@ -27,6 +27,9 @@ RbxBoost uses Android's GameManager shell interface. It does not edit Roblox's p
 The app first checks whether Android exposes the `custom` game mode for Roblox. When applying a preset, it saves the current mode/FPS state once, writes the selected FPS override, activates `custom`, and verifies the resulting configuration.
 
 The restore action sets the previous FPS override (or 0 to disable it) and restores the mode that was active before RbxBoost first changed it.
+# Warning
+
+- App DOESNT work device without root!
 
 ## Requirements
 
