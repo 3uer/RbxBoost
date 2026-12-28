@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tomeron.rbxfpsplus.core.ConfigStatus
 import dev.tomeron.rbxfpsplus.core.FpsConfig
+import dev.tomeron.rbxfpsplus.core.GameManagerManager
+import dev.tomeron.rbxfpsplus.core.GameManagerStatus
 import dev.tomeron.rbxfpsplus.core.RobloxConfigManager
 import dev.tomeron.rbxfpsplus.core.RootShell
 import kotlinx.coroutines.launch
